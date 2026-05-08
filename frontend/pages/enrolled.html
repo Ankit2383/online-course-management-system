@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Courses - LearnHub</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+  <style>
+    body {
+      background-color: #f4f6fb;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .navbar {
+      background-color: #1a1a2e;
+    }
+    .navbar-brand {
+      color: #e94560 !important;
+      font-weight: bold;
+      font-size: 1.5rem;
+    }
+    .nav-link {
+      color: #ccc !important;
+    }
+    .page-header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: white;
+      padding: 40px 20px;
+    }
+    .page-header h2 {
+      font-weight: 700;
+    }
+    .course-card {
+      background: white;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      padding: 20px;
+      transition: transform 0.2s;
+    }
+    .course-card:hover {
+      transform: translateY(-3px);
+    }
+    .badge-enrolled {
+      background-color: #28a745;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+    .badge-price {
+      background-color: #e94560;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: #888;
+    }
+    .empty-state h4 {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="../index.html">🎓 LearnHub</a>
+    <div class="navbar-nav ms-auto">
+      <a class="nav-link" href="../index.html">Browse Courses</a>
+      <a class="nav-link" href="#" onclick="logout()">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Header -->
+<div class="page-header">
+  <div class="container">
+    <h2>📚 My Enrolled Courses</h2>
+    <p style="color:#aaa; margin:0" id="greetUser">Welcome back!</p>
+  </div>
+</div>
+
+<!-- Courses -->
+<div class="container my-4">
+  <div id="enrolledList" class="row g-4">
+    <p class="text-muted">Loading your courses...</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API = "http://localhost:5000/api";
+  const token = localStorage.getItem("token");
+  const name = localStorage.getItem("name");
+
+  if (!token) {
+    alert("Please login first!");
+    window.location.href = "login.html";
+  }
+
+  document.getElementById("greetUser").textContent = "Welcome back, " + name + "!";
+
+  async function loadEnrolled() {
+    try {
+      const res = await fetch(`${API}/my-courses`, {
+        headers: { "Authorization": "Bearer " + token }
+      });
+
+      const data = await res.json();
+      const container = document.getElementById("enrolledList");
+      container.innerHTML = "";
+
+      if (data.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size: 4rem;">📭</div>
+            <h4>No courses enrolled yet</h4>
+            <p>Browse available courses and start learning!</p>
+            <a href="../index.html" class="btn" style="background:#e94560;color:white">Browse Courses</a>
+          </div>
+        `;
+        return;
+      }
+
+      data.forEach(enrollment => {
+        const course = enrollment.courseId;
+        if (!course) return; // just in case
+
+        const enrollDate = new Date(enrollment.createdAt).toLocaleDateString();
+
+        const col = document.createElement("div");
+        col.className = "col-md-4";
+        col.innerHTML = `
+          <div class="course-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h5 class="fw-bold">${course.title}</h5>
+              <span class="badge-enrolled">✓ Enrolled</span>
+            </div>
+            <p class="text-muted">${course.description}</p>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <span class="badge-price">₹${course.price}</span>
+              <small class="text-muted">⏱ ${course.duration}</small>
+            </div>
+            <small class="text-muted d-block mt-2">Enrolled on: ${enrollDate}</small>
+          </div>
+        `;
+        container.appendChild(col);
+      });
+
+    } catch (err) {
+      console.log("Error:", err);
+      document.getElementById("enrolledList").innerHTML = "<p class='text-danger'>Error loading courses.</p>";
+    }
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = "../index.html";
+  }
+
+  loadEnrolled();
+</script>
+</body>
+</html>

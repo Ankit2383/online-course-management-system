@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LearnHub - Online Courses</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+  <style>
+    body {
+      background-color: #f4f6fb;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .navbar {
+      background-color: #1a1a2e;
+    }
+    .navbar-brand {
+      color: #e94560 !important;
+      font-weight: bold;
+      font-size: 1.5rem;
+    }
+    .nav-link {
+      color: #ccc !important;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: white;
+      padding: 60px 20px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+    .hero p {
+      color: #aaa;
+      font-size: 1.1rem;
+    }
+    .course-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+    }
+    .course-card:hover {
+      transform: translateY(-4px);
+    }
+    .badge-price {
+      background-color: #e94560;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+    .enroll-btn {
+      background-color: #e94560;
+      border: none;
+      color: white;
+    }
+    .enroll-btn:hover {
+      background-color: #c73652;
+      color: white;
+    }
+    .section-title {
+      font-weight: 600;
+      color: #1a1a2e;
+      margin: 30px 0 20px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">🎓 LearnHub</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/enrolled.html">My Courses</a></li>
+        <li class="nav-item" id="adminLink" style="display:none">
+          <a class="nav-link" href="pages/admin.html">Admin</a>
+        </li>
+        <li class="nav-item" id="loginLink">
+          <a class="nav-link" href="pages/login.html">Login</a>
+        </li>
+        <li class="nav-item" id="logoutLink" style="display:none">
+          <a class="nav-link" href="#" onclick="logout()">Logout</a>
+        </li>
+        <li class="nav-item" id="userGreet" style="display:none">
+          <span class="nav-link" style="color: #e94560;"></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>Learn Something New Today</h1>
+  <p>Explore our courses and grow your skills</p>
+</div>
+
+<!-- Courses Section -->
+<div class="container my-4">
+  <h4 class="section-title">Available Courses</h4>
+  <div id="courseList" class="row g-4">
+    <!-- courses will load here -->
+    <p class="text-muted">Loading courses...</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API = "http://localhost:5000/api";
+
+  // check login status
+  function checkLogin() {
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
+    const name = localStorage.getItem("name");
+
+    if (token) {
+      document.getElementById("loginLink").style.display = "none";
+      document.getElementById("logoutLink").style.display = "block";
+      document.getElementById("userGreet").style.display = "block";
+      document.getElementById("userGreet").querySelector("span").textContent = "Hi, " + name;
+
+      if (role === "admin") {
+        document.getElementById("adminLink").style.display = "block";
+      }
+    }
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.reload();
+  }
+
+  // load all courses from backend
+  async function loadCourses() {
+    try {
+      const res = await fetch(`${API}/courses`);
+      const courses = await res.json();
+
+      const courseList = document.getElementById("courseList");
+      courseList.innerHTML = "";
+
+      if (courses.length === 0) {
+        courseList.innerHTML = "<p class='text-muted'>No courses available yet.</p>";
+        return;
+      }
+
+      courses.forEach(course => {
+        const col = document.createElement("div");
+        col.className = "col-md-4";
+        col.innerHTML = `
+          <div class="card course-card h-100 p-3">
+            <div class="card-body">
+              <h5 class="card-title fw-bold">${course.title}</h5>
+              <p class="card-text text-muted">${course.description}</p>
+              <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="badge-price">₹${course.price}</span>
+                <small class="text-muted">⏱ ${course.duration}</small>
+              </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+              <button class="btn enroll-btn w-100" onclick="enrollCourse('${course._id}')">Enroll Now</button>
+            </div>
+          </div>
+        `;
+        courseList.appendChild(col);
+      });
+
+    } catch (err) {
+      console.log("Error loading courses:", err);
+      document.getElementById("courseList").innerHTML = "<p class='text-danger'>Could not load courses. Is the server running?</p>";
+    }
+  }
+
+  async function enrollCourse(courseId) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first to enroll!");
+      window.location.href = "pages/login.html";
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/enroll`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ courseId: courseId })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    } catch (err) {
+      alert("Something went wrong!");
+    }
+  }
+
+  checkLogin();
+  loadCourses();
+</script>
+</body>
+</html>
